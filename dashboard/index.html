@@ -121,6 +121,128 @@ function eventCard(event) {
 }
 let graphSelection = '';
 let graphInstance = 0;
+let replayStep = null;
+let replayTimer;
+
+function communicationGraph(run) {
+  const panel = el('section');
+  panel.append(el('h3', 'Comunicação entre agentes'));
+  const posts = run.events.filter(event => event.from && event.to);
+  const step = replayStep === null ? posts.length : Math.min(replayStep, posts.length);
+  const controls = el('div', undefined, 'meta');
+  const range = el('input');
+  range.type = 'range';
+  range.max = posts.length;
+  range.value = step;
+  range.setAttribute('aria-label', 'Posição no histórico de mensagens');
+  range.addEventListener('change', () => {
+    stopReplay();
+    replayStep = Number(range.value);
+    render();
+  });
+  function button(label, action) {
+    const control = el('button', label);
+    control.addEventListener('click', action);
+    controls.append(control);
+    return control;
+  }
+  button('Passo anterior', () => {
+    stopReplay();
+    replayStep = Math.max(0, step - 1);
+    render();
+  }).disabled = step === 0;
+  button(replayTimer ? 'Pausar' : 'Reproduzir', () => {
+    if (replayTimer) {
+      stopReplay();
+    } else {
+      replayStep = step === posts.length ? 0 : step;
+      replayTimer = setInterval(() => {
+        replayStep += 1;
+        if (replayStep >= posts.length) stopReplay();
+        render();
+      }, 750);
+    }
+    render();
+  }).disabled = posts.length === 0;
+  button('Próximo passo', () => {
+    stopReplay();
+    replayStep = Math.min(posts.length, step + 1);
+    render();
+  }).disabled = step === posts.length;
+  button('Ao vivo', () => {
+    stopReplay();
+    replayStep = null;
+    render();
+  }).disabled = replayStep === null;
+  controls.append(range, el('span', step + ' / ' + posts.length + (replayStep === null ? ' · Ao vivo' : '')));
+  panel.append(controls);
+
+  const names = new Set(run.members?.map(member => member.name));
+  const routes = new Map();
+  for (const post of posts.slice(0, step)) {
+    names.add(post.from);
+    const recipients = post.mentions ?? post.to.split(/[,\s]+/).map(name => name.replace(/^@/, ''));
+    const targets = recipients.includes('all') ? [...new Set([...names, ...recipients.filter(name => name !== 'all')])] : recipients;
+    for (const target of new Set(targets)) {
+      if (!target || target === post.from) continue;
+      names.add(target);
+      const key = JSON.stringify([post.from, target]);
+      routes.set(key, (routes.get(key) ?? 0) + 1);
+    }
+  }
+  const list = el('ul');
+  for (const [key, count] of routes) {
+    const [from, to] = JSON.parse(key);
+    list.append(el('li', '@' + from + ' → @' + to + ' · ' + count));
+  }
+  if (routes.size) {
+    const svg = (tag, attributes) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+      return node;
+    };
+    const canvas = svg('svg', { viewBox: '0 0 640 400', width: '100%', height: 400, 'aria-hidden': true });
+    const arrow = svg('marker', { id: 'message-arrow', markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse' });
+    arrow.append(svg('path', { d: 'M0 0L8 4L0 8Z', fill: '#80bded' }));
+    const defs = svg('defs', {});
+    defs.append(arrow);
+    canvas.append(defs);
+    const points = new Map([...names].map((name, index) => {
+      const angle = index * 2 * Math.PI / names.size - Math.PI / 2;
+      return [name, { x: 320 + 190 * Math.cos(angle), y: 185 + 135 * Math.sin(angle) }];
+    }));
+    for (const [key, count] of routes) {
+      const [from, to] = JSON.parse(key);
+      const a = points.get(from);
+      const b = points.get(to);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const dx = (b.x - a.x) / length;
+      const dy = (b.y - a.y) / length;
+      canvas.append(svg('path', {
+        d: 'M' + (a.x + dx * 13) + ' ' + (a.y + dy * 13) +
+          ' Q' + ((a.x + b.x) / 2 - dy * 24) + ' ' + ((a.y + b.y) / 2 + dx * 24) +
+          ' ' + (b.x - dx * 15) + ' ' + (b.y - dy * 15),
+        fill: 'none', stroke: '#80bded', 'stroke-width': Math.min(6, 1 + count), 'marker-end': 'url(#message-arrow)'
+      }));
+    }
+    for (const [name, { x, y }] of points) {
+      const label = svg('text', { x, y: y + 27, fill: 'currentColor', 'text-anchor': 'middle', 'font-size': 13 });
+      label.textContent = '@' + name;
+      canvas.append(svg('circle', { cx: x, cy: y, r: 11, fill: '#3579a5', stroke: '#80bded' }), label);
+    }
+    panel.append(canvas, list);
+  } else {
+    panel.append(el('p', 'Nenhuma mensagem direcionada neste ponto do histórico.'));
+  }
+  if (step) panel.append(eventCard(posts[step - 1]));
+  return panel;
+}
+
+function stopReplay() {
+  clearInterval(replayTimer);
+  replayTimer = undefined;
+}
+
 function graph(tasks) {
   const root = el('section', undefined, 'network');
   if (!tasks.length) {
@@ -349,7 +471,9 @@ function memberRoster(run) {
   for (const task of run.tasks) if (!members.has(task.owner)) add(task.owner);
   for (const event of run.events) {
     if (!members.has(event.from)) add(event.from);
-    if (!members.has(event.to)) add(event.to);
+    for (const recipient of event.mentions ?? [event.to]) {
+      if (recipient !== 'all' && !members.has(recipient)) add(recipient);
+    }
   }
   return members;
 }
@@ -555,15 +679,23 @@ function render() {
   if (view === 'overview') content.replaceChildren(overview(run));
   if (view === 'board') content.replaceChildren(...(run.events.length ? run.events.slice().reverse().map(eventCard) : [el('p', 'Nenhuma mensagem registrada.')]));
   if (view === 'members') content.replaceChildren(...memberCards(run));
-  if (view === 'graph') content.replaceChildren(graph(run.tasks));
+  if (view === 'graph') {
+    const dependencies = el('details');
+    dependencies.append(el('summary', 'Dependências entre tarefas'), graph(run.tasks));
+    dependencies.open = Boolean(content.querySelector('details')?.open);
+    content.replaceChildren(communicationGraph(run), dependencies);
+  }
 }
 byId('run').addEventListener('change', event => {
   selected = event.target.value;
   graphSelection = '';
+  stopReplay();
+  replayStep = null;
   render();
 });
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
   view = button.dataset.view;
+  if (view !== 'graph') stopReplay();
   document.querySelectorAll('[data-view]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   render();
 }));
