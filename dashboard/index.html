@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm · Codex</title>
+<style>
+:root{color-scheme:dark;--bg:#101723;--panel:#172231;--line:#2d4058;--muted:#a8bacd;--ink:#edf3fa;--accent:#326194;--good:#9ce3b9;font-family:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 80% 0%,#213853 0,transparent 42rem),var(--bg);color:var(--ink)}main{max-width:1120px;margin:auto;padding:34px 24px 52px}
+header,.bar,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #34465d}
+h1{display:flex;gap:12px;align-items:center;font-size:19px;letter-spacing:-.045em;margin:0}h1 small{font-size:12px;color:var(--muted);letter-spacing:0}
+h2{font-family:"Segoe UI",system-ui,sans-serif;font-size:clamp(28px,5vw,50px);letter-spacing:-.04em;line-height:1.08;margin:0}h3{margin:0;font-size:16px;overflow-wrap:anywhere}p{line-height:1.55;margin:9px 0;color:var(--muted);overflow-wrap:anywhere}
+.hero{margin:24px 0 18px;border-radius:25px;padding:26px 24px;background:linear-gradient(125deg,#1d3149,#1a2538);border:1px solid #334a65;display:flex;align-items:center;justify-content:space-between;gap:20px}.hero p{margin-bottom:0}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{background:#29425e}button[aria-pressed=true]{background:var(--accent);color:#fffef5;border-color:var(--accent)}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+nav{display:flex;gap:7px;margin:22px 0 14px}.bar span,.status{border:1px solid var(--line);padding:5px 9px;border-radius:20px;background:var(--panel);color:var(--muted);font-size:13px}.status.done,#connection[data-online=true]{color:var(--good)}.status.blocked{color:#ffc2b8;background:#482e3b}.status.running,.status.review{color:#c7e8fd;background:#243e57}#connection{font-size:13px}
+article{background:var(--panel);margin:0 0 10px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 2px 5px #27332408}.card-head{display:flex;align-items:center;gap:12px}.meta{margin-top:8px;color:var(--muted);font-size:13px}.event p{color:var(--ink)}.event .date{color:var(--muted)}
+.graph{display:flex;align-items:flex-start;position:relative;gap:46px;overflow-x:auto;padding-bottom:10px}.column{position:relative;min-width:218px;max-width:310px;flex:1}.column>h3{margin-bottom:10px;color:var(--muted);font-size:13px}.column article{min-height:100px}.help{padding:28px 0}[hidden]{display:none!important}
+.bug{display:inline-grid;place-items:center;width:76px;height:72px;flex:none;background:repeating-linear-gradient(0deg,#192942 0 1px,transparent 1px 8px),#111c2c;border:1px solid #314767;border-radius:5px;isolation:isolate}.bug svg{display:block;width:64px;height:64px;overflow:visible;image-rendering:pixelated}.hero .bug{width:clamp(100px,20vw,168px);height:auto;aspect-ratio:1;margin:0;background:radial-gradient(ellipse at 50% 74%,#28476b 0,#162743 55%,#111c2c 95%)}.hero .bug svg{width:88%;height:88%}#brand-bug .bug{width:47px;height:47px}#brand-bug .bug svg{width:40px;height:40px}.event .bug{width:58px;height:58px}.event .bug svg{width:53px;height:53px}.bug .sparks,.bug .success{opacity:0}.bug.running .pose{animation:charge 2.4s steps(1,end) infinite;transform-origin:50% 90%}.bug.running .left-claw{animation:claw-left 2.4s steps(1,end) infinite}.bug.running .right-claw{animation:claw-right 2.4s steps(1,end) infinite}.bug.running .sparks{animation:burst 2.4s steps(1,end) infinite}.bug.done .success{animation:complete .85s steps(1,end) 1}.bug:not(.running) .eyes{animation:blink 5s steps(1,end) infinite;transform-origin:50% 57%}.bug.pending{filter:saturate(.68)}.bug.blocked{border-color:#925651}
+@keyframes charge{0%,18%,65%,100%{transform:translate(0,0)}30%{transform:translate(0,2px) scaleY(.94)}44%{transform:translate(1px,-3px)}54%{transform:translate(0,-1px)}}@keyframes claw-left{0%,18%,65%,100%{transform:translate(0,0)}30%{transform:translate(2px,1px)}44%{transform:translate(-2px,-2px)}54%{transform:translate(-1px,-1px)}}@keyframes claw-right{0%,18%,65%,100%{transform:translate(0,0)}30%{transform:translate(-2px,1px)}44%{transform:translate(2px,-2px)}54%{transform:translate(1px,-1px)}}@keyframes burst{0%,30%,65%,100%{opacity:0}44%{opacity:1}54%{opacity:.5;transform:translateY(-2px)}}@keyframes complete{0%,100%{opacity:0}25%,70%{opacity:1}}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.17)}}
+@media(prefers-reduced-motion:reduce){.bug svg *{animation:none!important}}
+@media(max-width:560px){main{padding:20px 14px 36px}.hero{padding:18px 14px;gap:9px}.hero .bug{width:87px}.hero .bug svg{width:80%;height:80%}}
+.network{border:1px solid #344963;background:#111b2a;border-radius:14px;overflow:hidden}.orbit-scroll{overflow:auto;background:#0e1827}.orbit-map{position:relative;isolation:isolate;min-width:560px;max-width:1500px;margin:auto;background:radial-gradient(ellipse at center,#23395866 0,transparent 68%),radial-gradient(circle,#b0d6f52b 1px,transparent 1.2px) 0 0/24px 24px}.orbit-map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.orbit-guide{fill:none;stroke:#a0c9fe27;stroke-width:1;stroke-dasharray:2 8}.orbit-edge{fill:none;stroke:#627b9c;stroke-width:2;opacity:.88}.orbit-edge.ready{stroke:#83dbb6}.orbit-edge.active{stroke:#8dcbff;stroke-dasharray:4 7;animation:orbit-flow 1.1s linear infinite}.orbit-edge.dimmed{opacity:.19}.orbit-edge.focus{stroke-width:2.8;opacity:1}
+.orbit-node{position:absolute;translate:-50% -50%;width:68px;height:68px;display:grid;place-items:center;z-index:1;padding:0;border-radius:50%;background:radial-gradient(#2f4b70,#142438 72%);border:1px solid #718dae;box-shadow:0 0 0 4px #0f1828,0 0 24px #5c8bc128;font-weight:400}.orbit-node:hover,.orbit-node[aria-pressed=true]{z-index:3;background:radial-gradient(#3c6087,#1c3655 72%);border-color:#d0e7ff;box-shadow:0 0 0 4px #78aee43b,0 0 28px #87c7ff45}.orbit-node[data-state=done]{border-color:#83dbb6}.orbit-node[data-state=running]{border-color:#8dcbff}.orbit-node[data-state=blocked]{border-color:#f3a196}.orbit-node.dimmed{opacity:.44}.orbit-node .bug{width:56px;height:56px;border:none;background:transparent}.orbit-node .bug svg{width:54px;height:54px}.orbit-caption{position:absolute;top:calc(100% + 8px);left:50%;translate:-50%;width:145px;pointer-events:none;color:#e0edff;text-align:center}.orbit-caption strong{display:block;font-size:12px;line-height:1.2;text-wrap:balance;text-shadow:0 2px 4px #0b1420,0 0 8px #0b1420}.orbit-caption small{color:#b3cadf;font:600 10px/1.35 ui-monospace,monospace}.orbit-node[data-state=done] small{color:#9ce3b9}.orbit-node[data-state=running] small{color:#99dfff}.orbit-node[data-state=blocked] small{color:#ffc2b8}
+.network-info{padding:13px 16px;border-top:1px solid #344963;background:#172231}.network-info p{margin:5px 0 0}.network-hint{font-size:13px}.network-key{display:flex;gap:16px;flex-wrap:wrap;padding:0 16px 12px;color:#afc1d5;background:#172231;font-size:12px}.network-key span::before{content:'';display:inline-block;width:15px;border-top:2px solid #627b9c;margin-right:6px;vertical-align:middle}.network-key .ready::before{border-color:#83dbb6}.network-key .active::before{border-top:2px dashed #8dcbff}
+@keyframes orbit-flow{to{stroke-dashoffset:-22}}@media(prefers-reduced-motion:reduce){.orbit-edge.active{animation:none}}
+.network-key{padding-top:12px;border-top:1px solid #344963}.orbit-inspector-layer{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;pointer-events:none}.orbit-inspector{width:min(100%,480px);max-height:min(76vh,580px);overflow:auto;pointer-events:auto;border:1px solid #6f98c2;border-radius:16px;background:linear-gradient(155deg,#233951,#141f30 65%);padding:16px 18px 18px;box-shadow:0 0 0 4px #182d4866,0 18px 65px #050a13ba;animation:inspector-enter .19s ease-out}.orbit-inspector-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.orbit-inspector-heading{display:flex;align-items:center;gap:12px;min-width:0}.orbit-inspector-heading h3{font-size:19px}.orbit-inspector-heading .bug{width:58px;height:58px;border-radius:12px}.orbit-inspector-heading .bug svg,.orbit-relation .bug svg{width:100%;height:100%}.orbit-inspector-meta{margin:5px 0 0;font-size:12px}.orbit-close{font:400 22px/1 system-ui;padding:4px;width:32px;height:32px;border-radius:50%;flex:none}.orbit-relations{display:grid;gap:10px;margin-top:15px}.orbit-relations h4{margin:0 0 6px;font:600 11px/1.4 ui-monospace,monospace;color:#bbd5ef;text-transform:uppercase;letter-spacing:.06em}.orbit-relation{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:4px 0;padding:4px 8px;border-radius:8px;font-size:13px}.orbit-relation .bug{width:31px;height:31px;background:transparent;border:none}.orbit-relation .relation-arrow{color:#a2cef4;margin-left:auto}.orbit-evidence{font-size:13px;margin:13px 0 0}.orbit-inspector:focus-visible{outline:2px solid #b4dfff;outline-offset:3px}
+@keyframes inspector-enter{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.orbit-inspector{animation:none}}
+.member-tasks{margin:10px 0 0 72px;padding-left:15px;color:var(--muted);font-size:13px;line-height:1.55}nav{flex-wrap:wrap}
+.member-section{margin:0 0 23px}.member-section>h3{margin:0 0 10px;font-size:14px;color:var(--muted)}.member-section.active>h3{color:#d8eeff}.member-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:9px}.member-grid article{margin:0}.member-section.active .member-grid article{background:linear-gradient(135deg,#243b55,#162435);border-color:#557aa1}.member-section.active .bug{box-shadow:0 0 18px #86caff33}.member-section .member-tasks{margin-left:0}.member-section .member-empty{margin:0}
+.hero-copy{min-width:0}.goal-label{display:block;margin:0 0 8px;color:#a9c7e5;font:650 11px/1.3 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}.hero .goal-description{margin:10px 0 0;color:#d1e1f0}.hero .run-note{font-size:12px}.overview{display:grid;gap:20px}.overview-progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px;background:#182638;border:1px solid #344a64;border-radius:10px}.overview-progress strong{font-size:14px}.overview-progress progress,.topic-summary progress{accent-color:#8cdbb8;min-width:0}.overview-progress progress{flex:1 1 120px;height:8px}.overview-progress small{color:#f1b4a9}.overview-section{display:grid;gap:9px}.overview-section>h3{color:#d8e9fa;font-size:14px}.topic{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}.topic>summary{list-style:none;padding:13px 15px;cursor:pointer}.topic>summary::-webkit-details-marker{display:none}.topic-summary{display:grid;grid-template-columns:10px minmax(0,1fr) auto 12px;gap:9px;align-items:center}.topic-summary strong{font-size:15px;overflow-wrap:anywhere}.topic-summary small{color:#b6cce3;white-space:nowrap}.topic-summary progress{width:33px;height:6px;margin-right:6px;vertical-align:middle}.topic-summary::after{content:'›';color:#aac5e0;justify-self:end}.topic[open]>summary .topic-summary::after{rotate:90deg}.topic-dot{width:8px;height:8px;border-radius:50%;background:#597495}.topic-dot.done{background:#92dfab}.topic-dot.running{background:#8dcbff}.topic-dot.blocked{background:#ffb3a5}.topic-description{display:block;margin:6px 0 0 19px;color:var(--muted);font-size:13px}.topic-tasks{margin:0 13px;padding:0 0 6px;border-top:1px solid #2d4058}.topic-task summary{list-style:none;display:grid;grid-template-columns:14px minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px;min-height:38px;padding:5px 1px;font-size:13px;cursor:pointer}.topic-task summary::-webkit-details-marker{display:none}.topic-task+.topic-task{border-top:1px solid #2d40587a}.topic-task[open] summary{color:#d4e9ff}.topic-task summary:focus-visible,.topic>summary:focus-visible{outline:2px solid #b2d9ff;outline-offset:-2px}.task-mark{font:700 13px/1 ui-monospace,monospace;color:#a0b4ca}.task-mark.done{color:#98e4b8}.task-mark.running,.task-mark.review{color:#9dd7ff}.task-mark.blocked{color:#ffb3a5}.topic-task-title{overflow-wrap:anywhere}.topic-task-agent{display:flex;align-items:center;gap:4px;color:#c5d8ee;font-size:11px;overflow-wrap:anywhere}.topic-task-agent .bug{width:23px;height:23px;border:none;background:transparent}.topic-task-agent .bug svg{width:22px;height:22px}.topic-task-details{margin:0 0 9px 22px;color:var(--muted);font-size:12px}.topic-task-details p{margin:3px 0}.overview-team{display:flex;flex-wrap:wrap;gap:7px}.overview-agent{display:flex;align-items:center;gap:6px;padding:4px 9px;font-size:12px;font-weight:500}.overview-agent[aria-pressed=true]{border-color:#a1cbf2;background:#294968;color:#f4f9ff}.overview-agent .bug{width:26px;height:25px;border:none;background:transparent}.overview-agent .bug svg{width:25px;height:25px}@media(max-width:430px){.topic-task summary{grid-template-columns:14px minmax(0,1fr)}.topic-task-agent{grid-column:2}.topic-summary progress{display:none}}
+.overview-team{gap:9px;align-items:center}.overview-agent{position:relative;display:inline-grid;place-items:center;width:51px;height:51px;padding:0;border-radius:9px;background:#1c2b3f;border:1px solid #3d5570}.overview-agent[aria-pressed=true]{border-color:#d9ecff;box-shadow:0 0 0 2px #76a7d552;background:#273f59}.overview-agent .bug{width:43px;height:43px;border:none;background:transparent}.overview-agent .bug svg{width:42px;height:42px}.overview-agent.all .bug{position:absolute;width:24px;height:24px}.overview-agent.all .bug svg{width:24px;height:24px}.overview-agent.all .bug:nth-child(1){top:4px;left:4px}.overview-agent.all .bug:nth-child(2){top:4px;right:4px}.overview-agent.all .bug:nth-child(3){bottom:4px;left:13px}.overview-agent.all .all-mark{position:absolute;right:3px;bottom:2px;font:700 11px/1 ui-monospace,monospace;color:#d0e8ff}.overview-coordinator{display:flex;align-items:center;gap:13px;margin:0;padding:12px 14px;border-color:#486481;background:linear-gradient(120deg,#243a54,#172537);border-radius:12px}.overview-coordinator>.bug{width:69px;height:67px}.overview-coordinator>.bug svg{width:65px;height:65px}.overview-coordinator h4{margin:0;color:#e4f0ff;font-size:15px}.overview-coordinator p{margin:5px 0 0;font-size:13px}.overview-coordinator .activity{color:#d6e5f3}
+</style>
+<main>
+<header><h1><span id="brand-bug"></span><span>Swarm <small>/ Codex</small></span></h1><div class="bar"><span id="connection">Conectando…</span><select id="run" aria-label="Execução" hidden></select></div></header>
+<p id="warning" role="status" hidden></p>
+<section id="empty" class="help" hidden><h2>Aguardando uma execução</h2><p>Use <code>$swarm</code> no Codex neste projeto. O painel abre a execução assim que o estado é gravado.</p></section>
+<section id="workspace" hidden>
+<div class="hero"><div class="hero-copy"><span id="goal-label" class="goal-label">Objetivo</span><h2 id="goal"></h2><p id="goal-description" class="goal-description" hidden></p><p id="updated" class="run-note"></p></div><div id="hero-bug"></div></div>
+<nav aria-label="Visualizações">
+<button data-view="overview" aria-pressed="true">Overview</button><button data-view="board" aria-pressed="false">Board</button><button data-view="members" aria-pressed="false">Membros</button><button data-view="graph" aria-pressed="false">Graph</button>
+</nav>
+<div id="content"></div>
+</section>
+</main>
+<script type="module">
+const byId = id => document.getElementById(id);
+const labels = { pending:'Pendente', running:'Em andamento', review:'Em revisão', done:'Concluída', blocked:'Bloqueada' };
+const date = new Intl.DateTimeFormat('pt-BR', { dateStyle:'short', timeStyle:'medium' });
+const formatDate = value => Number.isNaN(Date.parse(value)) ? '' : date.format(new Date(value));
+let runs = [];
+let selected = '';
+let view = 'overview';
+let lastData;
+let graphObserver;
+const el = (tag, value, className) => {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+};
+const palettes = [
+  ['#264e83','#3e7bac','#68a7ce','#a0d2eb'], ['#3c3976','#6360a1','#8c8bc8','#c3bbe8'],
+  ['#235c66','#388b89','#6bb5a0','#b1e2c2'], ['#713b48','#a95663','#cf8490','#f3bac0']
+];
+const species = { coordinator:0, dates:1, currency:2, verifier:3 };
+const horns = [
+  'M13 13H14V8H13V5H11V3H13V4H15V6H17V4H19V2H21V5H20V8H18V13Z',
+  'M13 13H14V8H12V6H10V3H12V4H14V6H18V4H20V3H22V6H20V8H18V13Z',
+  'M13 13V10H12V7H10V5H12V6H14V8H18V6H20V5H22V7H20V10H19V13Z',
+  'M13 13V9H14V6H15V3H17V2H18V6H20V5H22V7H20V9H19V13Z'
+];
+function beetle(name = 'coordinator', state = '') {
+  const hash = Array.from(String(name)).reduce((value, char) => (value * 31 + char.codePointAt(0)) >>> 0, 0);
+  const variant = Object.hasOwn(species, name) ? species[name] : hash % palettes.length;
+  const [dark, base, light, shine] = palettes[variant];
+  const node = el('span', undefined, 'bug ' + state);
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = [
+    '<svg viewBox="0 0 32 32" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">',
+    '<path fill="#0b1421" opacity=".8" d="M6 29h20v1H6zM9 30h14v1H9z"/>',
+    '<g class="pose" stroke-linejoin="miter">',
+    '<path fill="#080f1d" d="M8 21h5v2h6v-2h5v2h2v5h-2v2h-5v-2h-6v2H8v-2H6v-5h2z"/>',
+    '<path fill="DARK" d="M8 24h5v3h-2v2H8zm11 0h5v5h-3v-2h-2z"/>',
+    '<path fill="SHINE" d="M8 28h3v1H8zm13 0h3v1h-3z"/>',
+    '<g class="left-claw"><path fill="#080f1d" d="M9 16H7v2H4v2H2v2H1v5h2v1h2v-2h2v-2h2v-3h2v-4H9Z"/><path fill="BASE" d="M8 17v2H5v2H3v2H2v3h2v-2h2v-2h2v-2h2v-3Z"/><path fill="LIGHT" d="M5 20h3v1H5zM3 22h3v1H3z"/><path fill="#f2dca8" d="M2 25h2v2H2zM4 24h2v2H4z"/></g>',
+    '<g class="right-claw"><path fill="#080f1d" d="M23 16h2v2h3v2h2v2h1v5h-2v1h-2v-2h-2v-2h-2v-3h-2v-4h2Z"/><path fill="BASE" d="M24 17v2h3v2h2v2h1v3h-2v-2h-2v-2h-2v-2h-2v-3Z"/><path fill="LIGHT" d="M24 20h3v1h-3zM26 22h3v1h-3z"/><path fill="#f2dca8" d="M28 25h2v2h-2zM26 24h2v2h-2z"/></g>',
+    '<path fill="#080f1d" d="M11 9h10v1h3v2h2v4h1v6h-2v3h-2v2h-3v1h-8v-1H9v-2H7v-3H6v-6h1v-4h2v-2h2Z"/>',
+    '<path fill="DARK" d="M11 10h10v1h3v2h1v4h1v4h-2v3h-2v2h-3v1h-6v-1h-3v-2H8v-3H7v-4h1v-4h2v-2h1Z"/>',
+    '<path fill="BASE" d="M11 11h10v1h3v3h1v4h-2v3h-2v2h-3v1h-5v-1h-3v-2H8v-3H7v-3h2v-3h2Z"/>',
+    '<path fill="LIGHT" d="M11 12h9v1h2v1h-3v-1h-8v2H9v-2h2zm0 9h10v2h-2v2h-6v-1h-2z"/>',
+    '<path fill="SHINE" d="M11 12h4v1h-4zM12 22h7v1h-7z"/>',
+    '<path fill="DARK" d="M10 19h3v1h6v-1h3v2h-3v1h-6v-1h-3zM15 23h1v3h-1z"/>',
+    '<path d="HORN" fill="BASE" stroke="#080f1d" stroke-width="1.5"/><path fill="SHINE" d="M15 8h1v4h-1z"/>',
+    '<g class="eyes"><path fill="#080f1d" d="M9 15h4v1h1v3H9zm10 0h4v4h-5v-3h1z"/><path fill="#ffd77c" d="M10 16h3v2h-3zm9 0h3v2h-3z"/><path fill="#251c28" d="M11 17h2v1h-2zm8 0h2v1h-2z"/></g>',
+    '</g><g class="sparks" fill="#89dbff"><path d="M3 11h1v2H3zm-1 1h3v1H2zm25-3h2v1h-2zm1-1h1v3h-1zm1 8h2v1h-2zM6 8h1v1H6z"/></g>',
+    '<path class="success" fill="#a1f2ba" d="M24 4h1v2h1v1h1V6h1V5h1V4h1v2h-1v1h-1v1h-3V7h-1z"/>',
+    '</svg>'
+  ].join('').replaceAll('DARK', dark).replaceAll('BASE', base).replaceAll('LIGHT', light).replaceAll('SHINE', shine).replaceAll('HORN', horns[variant]);
+  return node;
+}
+
+function taskCard(task) {
+  const node = el('article');
+  const heading = el('div', undefined, 'card-head');
+  heading.append(beetle(task.owner || task.id, task.status), el('h3', task.id + ' · ' + task.title));
+  node.append(heading);
+  const details = el('div', undefined, 'meta');
+  details.append(el('span', task.owner || 'Sem responsável'), el('span', labels[task.status] || 'Pendente', 'status ' + task.status));
+  node.append(details);
+  if (task.dependsOn.length) node.append(el('p', 'Depende de ' + task.dependsOn.join(', ')));
+  if (Array.isArray(task.scope) && task.scope.length) node.append(el('p', task.scope.join(', ')));
+  if (task.evidence) node.append(el('p', task.evidence));
+  return node;
+}
+function eventCard(event) {
+  const node = el('article', undefined, 'event');
+  const route = [event.from, event.to].filter(Boolean).join(' → ');
+  const heading = el('div', undefined, 'card-head');
+  heading.append(beetle(event.from), el('h3', route || 'Atualização'));
+  node.append(heading, el('div', [event.task, formatDate(event.at)].filter(Boolean).join(' · '), 'meta'), el('p', event.message, 'message'));
+  return node;
+}
+let graphSelection = '';
+let graphInstance = 0;
+function graph(tasks) {
+  const root = el('section', undefined, 'network');
+  if (!tasks.length) {
+    root.append(el('p', 'Nenhuma tarefa registrada.', 'network-info'));
+    return root;
+  }
+  const byTask = new Map(tasks.map(task => [task.id, task]));
+  const children = new Map(tasks.map(task => [task.id, []]));
+  for (const task of tasks) {
+    for (const source of task.dependsOn) children.get(source)?.push(task.id);
+  }
+  const ranks = new Map();
+  const queue = tasks.slice();
+  while (queue.length) {
+    const index = queue.findIndex(task => children.get(task.id).every(id => ranks.has(id)));
+    if (index < 0) break;
+    const task = queue.splice(index, 1)[0];
+    ranks.set(task.id, Math.max(0, ...children.get(task.id).map(id => ranks.get(id) + 1)));
+  }
+  const rings = new Map();
+  const outer = Math.max(0, ...ranks.values());
+  for (const task of tasks) {
+    const rank = ranks.get(task.id) ?? outer + 1;
+    const ring = rings.get(rank) ?? [];
+    ring.push(task);
+    rings.set(rank, ring);
+  }
+
+  const points = new Map();
+  const guides = [];
+  let radius = 0;
+  for (const [rank, ring] of [...rings].sort(([a], [b]) => a - b)) {
+    if (rank !== 0 || ring.length > 1) {
+      radius = Math.max(radius + 151, Math.ceil(ring.length * 150 / (2 * Math.PI)));
+      guides.push(radius);
+    }
+    ring.forEach((task, index) => {
+      const angle = Math.PI * (rank % 2 ? .14 : -.5) + index * 2 * Math.PI / ring.length;
+      points.set(task.id, { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+    });
+  }
+
+  const width = Math.max(690, radius * 2 + 200);
+  const height = Math.max(340, radius * 2 + 140);
+  const scroll = el('div', undefined, 'orbit-scroll');
+  const map = el('div', undefined, 'orbit-map');
+  map.style.aspectRatio = width + ' / ' + height;
+  map.style.minWidth = Math.max(560, width - 110) + 'px';
+  const ns = 'http://www.w3.org/2000/svg';
+  function vector(tag, attrs = {}) {
+    const node = document.createElementNS(ns, tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    return node;
+  }
+  const svg = vector('svg', { viewBox: [-width/2, -height/2, width, height].join(' '), 'aria-hidden': 'true' });
+  const defs = vector('defs');
+  const markerPrefix = 'orbit-' + ++graphInstance;
+  const colors = { ready:'#83dbb6', active:'#8dcbff', waiting:'#627b9c' };
+  for (const [state, color] of Object.entries(colors)) {
+    const marker = vector('marker', { id: markerPrefix + state, markerWidth:7, markerHeight:7, refX:6, refY:3.5, orient:'auto', markerUnits:'userSpaceOnUse' });
+    marker.append(vector('path', { d:'M0 0L7 3.5 0 7Z', fill:color }));
+    defs.append(marker);
+  }
+  svg.append(defs);
+  for (const distance of guides) svg.append(vector('circle', { cx:0, cy:0, r:distance, class:'orbit-guide' }));
+  map.append(svg);
+  scroll.append(map);
+
+  const edges = [];
+  for (const to of tasks) {
+    for (const from of to.dependsOn) {
+      const path = vector('path');
+      const sourceStatus = byTask.get(from).status;
+      const state = sourceStatus === 'done' ? 'ready' : ['running','review'].includes(sourceStatus) ? 'active' : 'waiting';
+      path.setAttribute('class', 'orbit-edge ' + state);
+      path.setAttribute('marker-end', 'url(#' + markerPrefix + state + ')');
+      svg.append(path);
+      edges.push({ from, to:to.id, path });
+    }
+  }
+
+  function drawRoutes() {
+    const nodeRadius = 40 * width / Math.max(1, map.clientWidth);
+    for (const { from, to, path } of edges) {
+      const a = points.get(from);
+      const b = points.get(to);
+      if (from === to) {
+        const r = nodeRadius * .85;
+        path.setAttribute('d', 'M' + (a.x-r) + ' ' + (a.y-r*.6) + ' C' + (a.x-r*2) + ' ' + (a.y-r*2.6) + ' ' + (a.x+r*2) + ' ' + (a.y-r*2.6) + ' ' + (a.x+r) + ' ' + (a.y-r*.6));
+        continue;
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      const ux = dx / distance;
+      const uy = dy / distance;
+      const bend = Math.min(57, distance * .24);
+      const cx = (a.x + b.x) / 2 - uy * bend;
+      const cy = (a.y + b.y) / 2 + ux * bend;
+      const startAngle = Math.atan2(cy - a.y, cx - a.x);
+      const endAngle = Math.atan2(cy - b.y, cx - b.x);
+      const start = [a.x + Math.cos(startAngle) * nodeRadius, a.y + Math.sin(startAngle) * nodeRadius];
+      const end = [b.x + Math.cos(endAngle) * nodeRadius, b.y + Math.sin(endAngle) * nodeRadius];
+      path.setAttribute('d', 'M' + start.join(' ') + ' Q' + cx + ' ' + cy + ' ' + end.join(' '));
+    }
+  }
+
+  const layer = el('div', undefined, 'orbit-inspector-layer');
+  const info = el('section', undefined, 'orbit-inspector');
+  info.setAttribute('role', 'dialog');
+  info.setAttribute('aria-labelledby', 'orbit-task-title');
+  info.tabIndex = -1;
+  layer.append(info);
+  const key = el('div', undefined, 'network-key');
+  key.append(el('span', 'Pré-requisito concluído', 'ready'), el('span', 'Em andamento', 'active'), el('span', 'Em espera'));
+  root.append(scroll, key, layer);
+  const nodes = new Map();
+
+  function inspect() {
+    const task = byTask.get(graphSelection);
+    const related = new Set(task ? [task.id, ...task.dependsOn, ...children.get(task.id)] : []);
+    for (const [id, node] of nodes) {
+      node.setAttribute('aria-pressed', String(id === task?.id));
+      node.classList.toggle('dimmed', !!task && !related.has(id));
+    }
+    for (const { from, to, path } of edges) {
+      const connected = !!task && [from, to].includes(task.id);
+      path.classList.toggle('focus', connected);
+      path.classList.toggle('dimmed', !!task && !connected);
+    }
+    layer.hidden = !task;
+    if (!task) {
+      info.replaceChildren();
+      return;
+    }
+    const heading = el('div', undefined, 'orbit-inspector-heading');
+    const summary = el('div');
+    const title = el('h3', task.title);
+    title.id = 'orbit-task-title';
+    summary.append(title, el('p', [task.owner, labels[task.status]].filter(Boolean).join(' · '), 'orbit-inspector-meta'));
+    heading.append(beetle(task.owner || task.id, task.status), summary);
+    const header = el('header', undefined, 'orbit-inspector-header');
+    header.style.cssText = 'padding:0;border:0;flex-wrap:nowrap';
+    const close = el('button', '×', 'orbit-close');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Fechar detalhes');
+    close.addEventListener('click', dismiss);
+    header.append(heading, close);
+    info.replaceChildren(header);
+
+    const relations = el('div', undefined, 'orbit-relations');
+    for (const [label, ids, arrow] of [['Depende de', task.dependsOn, '↙'], ['Libera', children.get(task.id), '↗']]) {
+      if (!ids.length) continue;
+      const group = el('section');
+      group.append(el('h4', label));
+      for (const id of ids) {
+        const related = byTask.get(id);
+        const link = el('button', undefined, 'orbit-relation');
+        link.type = 'button';
+        link.append(beetle(related.owner || id, related.status), el('span', related.title));
+        const glyph = el('span', arrow, 'relation-arrow');
+        glyph.setAttribute('aria-hidden', 'true');
+        link.append(glyph);
+        link.addEventListener('click', () => {
+          graphSelection = id;
+          inspect();
+          info.focus({ preventScroll:true });
+        });
+        group.append(link);
+      }
+      relations.append(group);
+    }
+    if (relations.childElementCount) info.append(relations);
+    if (!ranks.has(task.id)) info.append(el('p', 'A tarefa participa de um ciclo ou depende de um ciclo.', 'orbit-evidence'));
+    if (task.evidence) info.append(el('p', task.evidence, 'orbit-evidence'));
+  }
+
+  function dismiss() {
+    const previous = nodes.get(graphSelection);
+    graphSelection = '';
+    inspect();
+    previous?.focus({ preventScroll:true });
+  }
+
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && graphSelection) {
+      event.preventDefault();
+      dismiss();
+    }
+  });
+
+  for (const task of tasks) {
+    const point = points.get(task.id);
+    const node = el('button', undefined, 'orbit-node');
+    node.type = 'button';
+    node.dataset.state = task.status;
+    node.style.left = (50 + 100 * point.x / width) + '%';
+    node.style.top = (50 + 100 * point.y / height) + '%';
+    const caption = el('span', undefined, 'orbit-caption');
+    caption.append(el('strong', task.title), el('small', labels[task.status] || 'Pendente'));
+    node.append(beetle(task.owner || task.id, task.status), caption);
+    node.addEventListener('click', () => {
+      graphSelection = graphSelection === task.id ? '' : task.id;
+      inspect();
+      if (graphSelection) info.focus({ preventScroll:true });
+    });
+    nodes.set(task.id, node);
+    map.append(node);
+  }
+  inspect();
+  requestAnimationFrame(drawRoutes);
+  graphObserver = new ResizeObserver(drawRoutes);
+  graphObserver.observe(map);
+  return root;
+}
+
+function memberRoster(run) {
+  const members = new Map();
+  const add = (name, details = {}) => {
+    if (typeof name !== 'string' || !name.trim()) return;
+    members.set(name, { ...members.get(name), ...details, name });
+  };
+  for (const member of Array.isArray(run.members) ? run.members : []) {
+    if (member && typeof member === 'object') add(member.name, member);
+  }
+  for (const task of run.tasks) if (!members.has(task.owner)) add(task.owner);
+  for (const event of run.events) {
+    if (!members.has(event.from)) add(event.from);
+    if (!members.has(event.to)) add(event.to);
+  }
+  return members;
+}
+function memberCards(run) {
+  const members = memberRoster(run);
+  if (!members.size) return [el('p', 'Nenhum agente registrado.')];
+  const activeSection = el('section', undefined, 'member-section active');
+  const active = el('div', undefined, 'member-grid');
+  activeSection.append(el('h3', 'Trabalhando'), active);
+  const othersSection = el('section', undefined, 'member-section');
+  const others = el('div', undefined, 'member-grid');
+  othersSection.append(el('h3', 'Demais agentes'), others);
+  for (const member of members.values()) {
+    const tasks = run.tasks.filter(task => task.owner === member.name);
+    const guessedState = ['running', 'review', 'blocked', 'pending', 'done'].find(status => tasks.some(task => task.status === status));
+    const state = Object.hasOwn(labels, member.status) ? member.status : guessedState;
+    const role = typeof member.role === 'string' && member.role.trim() ? member.role : ({
+      coordinator:'Coordenação', builder:'Implementação', scout:'Mapeamento', verifier:'Verificação'
+    })[member.name];
+    const card = el('article');
+    const heading = el('div', undefined, 'card-head');
+    const caption = el('div');
+    caption.append(el('h3', member.name));
+    const meta = el('div', undefined, 'meta');
+    if (role) meta.append(el('span', role));
+    if (typeof member.model === 'string' && member.model.trim()) meta.append(el('span', member.model));
+    if (meta.childElementCount) caption.append(meta);
+    heading.append(beetle(member.name, state), caption);
+    card.append(heading);
+    if (tasks.length) {
+      const list = el('ul', undefined, 'member-tasks');
+      for (const task of tasks) list.append(el('li', task.title));
+      card.append(list);
+    }
+    const working = state === 'running' || state === 'review';
+    (working ? active : others).append(card);
+  }
+  if (!active.childElementCount) activeSection.append(el('p', 'Nenhum agente em atividade.', 'member-empty'));
+  return others.childElementCount ? [activeSection, othersSection] : [activeSection];
+}
+
+const overviewExpansion = new Map();
+const overviewFilters = new Map();
+function overview(run) {
+  const root = el('div', undefined, 'overview');
+  const names = memberRoster(run);
+  const agent = overviewFilters.get(run.id);
+  const filter = names.has(agent) ? agent : null;
+  const visibleTasks = filter === null ? run.tasks : run.tasks.filter(task => task.owner === filter);
+  const finished = visibleTasks.filter(task => task.status === 'done').length;
+  const blocked = visibleTasks.filter(task => task.status === 'blocked').length;
+  const progress = el('div', undefined, 'overview-progress');
+  const totalBar = el('progress');
+  totalBar.max = Math.max(1, visibleTasks.length);
+  totalBar.value = finished;
+  totalBar.setAttribute('aria-label', 'Progresso geral');
+  progress.append(el('strong', finished + ' de ' + visibleTasks.length + ' tarefas concluídas'), totalBar);
+  if (blocked) progress.append(el('small', blocked + (blocked === 1 ? ' bloqueada' : ' bloqueadas')));
+  root.append(progress);
+
+  const topics = new Map();
+  for (const topic of Array.isArray(run.topics) ? run.topics : []) {
+    if (typeof topic?.id === 'string' && typeof topic.title === 'string') {
+      topics.set(topic.id, { ...topic, tasks:[] });
+    }
+  }
+  const unassigned = [];
+  for (const task of visibleTasks) {
+    if (topics.has(task.topic)) topics.get(task.topic).tasks.push(task);
+    else unassigned.push(task);
+  }
+  const groups = [...topics.values()].filter(topic => filter === null || topic.tasks.length);
+  if (unassigned.length) groups.push({id:null, title:'Tarefas gerais', tasks:unassigned});
+  const section = el('section', undefined, 'overview-section');
+  section.append(el('h3', 'Tópicos'));
+  if (!groups.length) section.append(el('p', filter === null ? 'Nenhuma tarefa registrada.' : 'Nenhuma tarefa atribuída a este agente.'));
+  const saved = overviewExpansion.get(run.id) ?? new Map();
+  overviewExpansion.set(run.id, saved);
+  const remember = (details, key, initial) => {
+    details.open = saved.get(key) ?? initial;
+    details.addEventListener('toggle', () => saved.set(key, details.open));
+  };
+
+  const marks = {done:'✓', running:'◈', review:'◇', blocked:'!', pending:'○'};
+  for (const group of groups) {
+    const done = group.tasks.filter(task => task.status === 'done').length;
+    const status = group.tasks.length && group.tasks.length === done ? 'done' :
+      group.tasks.some(task => task.status === 'blocked') ? 'blocked' :
+      group.tasks.some(task => ['running','review'].includes(task.status)) ? 'running' : '';
+    const topic = el('details', undefined, 'topic');
+    remember(topic, JSON.stringify(['topic', group.id]), true);
+    const title = el('summary');
+    const row = el('span', undefined, 'topic-summary');
+    const dot = el('span', undefined, 'topic-dot ' + status);
+    dot.setAttribute('aria-hidden', 'true');
+    const tally = el('small');
+    const bar = el('progress');
+    bar.max = Math.max(1, group.tasks.length);
+    bar.value = done;
+    bar.setAttribute('aria-label', 'Progresso de ' + group.title);
+    tally.append(bar, document.createTextNode(done + '/' + group.tasks.length));
+    row.append(dot, el('strong', group.title), tally);
+    title.append(row);
+    if (group.description) title.append(el('span', group.description, 'topic-description'));
+    topic.append(title);
+    const tasks = el('div', undefined, 'topic-tasks');
+    for (const task of group.tasks) {
+      const item = el('details', undefined, 'topic-task');
+      remember(item, JSON.stringify(['task', task.id]), false);
+      const line = el('summary');
+      const icon = el('span', marks[task.status] || marks.pending, 'task-mark ' + task.status);
+      icon.setAttribute('aria-label', labels[task.status] || labels.pending);
+      line.append(icon, el('span', task.title, 'topic-task-title'));
+      if (task.owner) {
+        const agent = el('span', undefined, 'topic-task-agent');
+        agent.append(beetle(task.owner, task.status), el('span', task.owner));
+        line.append(agent);
+      }
+      const details = el('div', undefined, 'topic-task-details');
+      details.append(el('p', labels[task.status] || labels.pending));
+      if (task.scope?.length && Array.isArray(task.scope)) details.append(el('p', 'Escopo · ' + task.scope.join(', ')));
+      if (task.dependsOn.length) details.append(el('p', 'Depende de ' + task.dependsOn.join(', ')));
+      if (task.evidence) details.append(el('p', task.evidence));
+      item.append(line, details);
+      tasks.append(item);
+    }
+    if (!group.tasks.length) tasks.append(el('p', 'Nenhuma tarefa atribuída a este tópico.'));
+    topic.append(tasks);
+    section.append(topic);
+  }
+  root.append(section);
+  if (names.size) {
+    const team = el('section', undefined, 'overview-section');
+    team.append(el('h3', 'Equipe'));
+    const coordinator = [...names.values()].find(member => member.name === 'coordinator' ||
+      ['coordinator', 'coordenação', 'coordenador'].includes(String(member.role).toLowerCase()));
+    if (coordinator) {
+      const latest = run.events.findLast(event => event.from === coordinator.name &&
+        typeof event.message === 'string' && event.message.trim());
+      const workingTask = run.tasks.find(task => task.owner === coordinator.name && task.status === 'running');
+      const activity = coordinator.activity || workingTask?.title || latest?.message;
+      const fallback = coordinator.activity || workingTask ? '' : latest ? 'Última atualização · ' : '';
+      const card = el('article', undefined, 'overview-coordinator');
+      const body = el('div');
+      body.append(el('h4', 'Coordenador'), el('p', activity ? fallback + activity : 'Nenhuma atividade registrada.', 'activity'));
+      card.append(beetle(coordinator.name, coordinator.status || (workingTask ? 'running' : '')), body);
+      team.append(card);
+    }
+    const list = el('div', undefined, 'overview-team');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Filtrar tarefas por agente');
+    for (const member of [{name:null}, ...names.values()]) {
+      const {name, role} = member;
+      const button = el('button', undefined, 'overview-agent' + (name === null ? ' all' : ''));
+      const label = name === null ? 'Todos' : name;
+      button.type = 'button';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', String(name === filter));
+      button.title = role ? label + ' · ' + role : label;
+      if (name === null) {
+        const sprites = [...names.keys()];
+        for (const variant of [0, 1, 2]) button.append(beetle(sprites[variant % sprites.length]));
+        const mark = el('span', '✦', 'all-mark');
+        mark.setAttribute('aria-hidden', 'true');
+        button.append(mark);
+      } else button.append(beetle(name, member.status));
+      button.addEventListener('click', () => {
+        if (name === null) overviewFilters.delete(run.id);
+        else overviewFilters.set(run.id, name);
+        render();
+        byId('content').querySelector('.overview-agent[aria-pressed="true"]')?.focus({preventScroll:true});
+      });
+      list.append(button);
+    }
+    team.append(list);
+    root.append(team);
+  }
+  return root;
+}
+
+function render() {
+  graphObserver?.disconnect();
+  const run = runs.find(item => item.id === selected) || runs[0];
+  selected = run?.id ?? '';
+  const selector = byId('run');
+  selector.replaceChildren(...runs.map(item => {
+    const option = el('option', item.demo ? 'Demonstração' : item.goal);
+    option.value = item.id;
+    return option;
+  }));
+  selector.value = selected;
+  selector.hidden = !run;
+  byId('empty').hidden = !!run;
+  byId('workspace').hidden = !run;
+  if (!run) return;
+  byId('goal').textContent = run.goal;
+  byId('goal-label').hidden = view !== 'overview';
+  const description = byId('goal-description');
+  description.hidden = view !== 'overview' || !run.description;
+  description.textContent = run.description || '';
+  byId('updated').textContent = run.demo ? 'Demonstração com dados de exemplo' : 'Atualizado em ' + formatDate(run.updatedAt);
+  const content = byId('content');
+  if (view === 'overview') content.replaceChildren(overview(run));
+  if (view === 'board') content.replaceChildren(...(run.events.length ? run.events.slice().reverse().map(eventCard) : [el('p', 'Nenhuma mensagem registrada.')]));
+  if (view === 'members') content.replaceChildren(...memberCards(run));
+  if (view === 'graph') content.replaceChildren(graph(run.tasks));
+}
+byId('run').addEventListener('change', event => {
+  selected = event.target.value;
+  graphSelection = '';
+  render();
+});
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+  view = button.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  render();
+}));
+byId('brand-bug').append(beetle());
+byId('hero-bug').append(beetle('coordinator', 'running'));
+async function refresh() {
+  const connection = byId('connection');
+  const warning = byId('warning');
+  try {
+    const response = await fetch('/api/runs', { cache:'no-store' });
+    if (!response.ok) throw new Error('Falha ao consultar execuções');
+    const raw = await response.text();
+    if (raw !== lastData) {
+      const data = JSON.parse(raw);
+      const previous = new Map(runs.map(run => [run.id, run]));
+      if (selected === 'demo' && !runs.some(run => !run.demo) && data.runs.some(run => !run.demo)) selected = '';
+      runs = [...data.runs, ...data.unreadable.map(id => previous.get(id)).filter(Boolean)];
+      warning.hidden = !data.unreadable.length;
+      warning.textContent = data.unreadable.length ? 'O estado de uma execução está indisponível. Exibindo o último estado recebido, quando disponível.' : '';
+      render();
+      lastData = raw;
+    }
+    connection.textContent = 'Conectado';
+    connection.dataset.online = 'true';
+  } catch {
+    connection.textContent = 'Reconectando…';
+    connection.dataset.online = 'false';
+  } finally {
+    setTimeout(refresh, 1000);
+  }
+}
+refresh();
+</script>
+</html>

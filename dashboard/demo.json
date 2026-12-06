@@ -1,0 +1,91 @@
+{
+  "demo": true,
+  "goal": "Cobrir dois módulos com testes de unidade",
+  "updatedAt": "2026-12-06T14:02:00Z",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Testar formatadores de data",
+      "owner": "dates",
+      "status": "done",
+      "dependsOn": [],
+      "evidence": "12 testes passaram",
+      "topic": "coverage"
+    },
+    {
+      "id": "T2",
+      "title": "Testar conversões monetárias",
+      "owner": "currency",
+      "status": "running",
+      "dependsOn": [],
+      "topic": "coverage"
+    },
+    {
+      "id": "T3",
+      "title": "Executar a suíte integrada",
+      "owner": "verifier",
+      "status": "pending",
+      "dependsOn": [
+        "T1",
+        "T2"
+      ],
+      "topic": "integration"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-06T14:00:00Z",
+      "from": "coordinator",
+      "to": "dates",
+      "task": "T1",
+      "message": "Cobrir datas inválidas e mudanças de fuso."
+    },
+    {
+      "at": "2026-12-06T14:00:00Z",
+      "from": "coordinator",
+      "to": "currency",
+      "task": "T2",
+      "message": "Cobrir valores negativos e arredondamento."
+    },
+    {
+      "at": "2026-12-06T14:02:00Z",
+      "from": "dates",
+      "to": "coordinator",
+      "task": "T1",
+      "message": "12 testes passaram. Alterações prontas para revisão."
+    }
+  ],
+  "members": [
+    {
+      "role": "Coordenação",
+      "status": "running",
+      "name": "coordinator",
+      "activity": "Acompanhando os testes de conversão monetária para liberar a suíte integrada."
+    },
+    {
+      "role": "Implementação",
+      "name": "dates"
+    },
+    {
+      "role": "Implementação",
+      "name": "currency"
+    },
+    {
+      "role": "Verificação",
+      "name": "verifier"
+    }
+  ],
+  "description": "Cobrir casos de borda em datas e conversões monetárias e confirmar o resultado com a suíte integrada.",
+  "topics": [
+    {
+      "title": "Cobertura dos módulos",
+      "id": "coverage",
+      "description": "Criar testes de datas e valores monetários em paralelo."
+    },
+    {
+      "title": "Validação integrada",
+      "id": "integration",
+      "description": "Executar a suíte completa depois que os testes estiverem prontos."
+    }
+  ]
+}
