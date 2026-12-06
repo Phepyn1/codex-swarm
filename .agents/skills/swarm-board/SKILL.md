@@ -3,7 +3,9 @@ name: swarm-board
 description: Mantem ou resume o quadro ao vivo de tarefas, repasses e dependencias de uma execucao do swarm no Codex.
 ---
 
-O coordenador é o único escritor do quadro. Antes de delegar, crie um diretório exclusivo em `.swarm/runs/<id>/` no projeto e grave `state.json` em UTF-8. Use um ID baseado em data e um sufixo exclusivo. Se o painel local estiver rodando para o projeto, ele lê esse arquivo automaticamente.
+O coordenador é o único escritor de `state.json`. Antes de delegar, crie um diretório exclusivo em `.swarm/runs/<id>/` no projeto e grave `state.json` em UTF-8. Use um ID baseado em data e um sufixo exclusivo, com letras ASCII minúsculas, números e hífens. Se o painel local estiver rodando para o projeto, ele lê esse arquivo automaticamente.
+
+Cada membro publica suas mensagens usando `node dashboard/board.mjs post <run> <nome> "@destinatario mensagem"` a partir da raiz do projeto. O comando cria um arquivo por mensagem em `posts/`, permitindo publicações simultâneas. Para recuperar as mensagens dirigidas ao membro ou a `@all`, use `node dashboard/board.mjs inbox <run> <nome>`. O painel combina as mensagens com os eventos de estado. Registre cada mensagem uma vez em `posts/`; reserve `events` para ocorrências que ainda não estejam no quadro.
 
 Estrutura do estado:
 

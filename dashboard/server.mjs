@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPosts } from './board.mjs';
 
 const args = process.argv.slice(2);
 const project = resolve(args.find(arg => !arg.startsWith('--')) ?? process.cwd());
@@ -20,7 +21,8 @@ export async function readRuns() {
   const unreadable = [];
   for (const folder of folders.filter(item => item.isDirectory())) {
     try {
-      const run = JSON.parse(await readFile(join(runsDir, folder.name, 'state.json'), 'utf8'));
+      const runDir = join(runsDir, folder.name);
+      const run = JSON.parse((await readFile(join(runDir, 'state.json'), 'utf8')).replace(/^\uFEFF/, ''));
       const ids = new Set(run.tasks?.map(task => task.id));
       if (typeof run.goal !== 'string' || !Array.isArray(run.events) ||
           !Array.isArray(run.tasks) || ids.size !== run.tasks.length ||
@@ -28,7 +30,10 @@ export async function readRuns() {
             !Array.isArray(task.dependsOn) || task.dependsOn.some(id => !ids.has(id)))) {
         throw new Error('Invalid state');
       }
-      runs.push({ ...run, id: folder.name });
+      const posts = await readPosts(runDir);
+      const events = [...run.events, ...posts].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      const updatedAt = [run.updatedAt, posts.at(-1)?.at].filter(Boolean).sort().at(-1);
+      runs.push({ ...run, events, updatedAt, id: folder.name });
     } catch (error) {
       if (error.code !== 'ENOENT') unreadable.push(folder.name);
     }

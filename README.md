@@ -1,6 +1,8 @@
 # Swarm para Codex
 
-O pacote reúne as skills `$swarm` e `$swarm-board`, três subagentes e o painel local com Overview, Board, Membros e Graph.
+O pacote reúne as skills `$swarm`, `$swarm-intake` e `$swarm-board`, três subagentes e o painel local com Overview, Board, Membros e Graph.
+
+Antes de abrir uma execução, o coordenador usa `swarm-intake` para confirmar a entrega, buscar contexto disponível e identificar o que depende do usuário. Se faltar um dado indispensável, o coordenador pergunta na conversa principal e avança nas partes independentes que puder concluir.
 
 ## Instalação
 
@@ -37,6 +39,19 @@ $swarm Faça um diagnóstico somente de leitura. Em paralelo, use um subagente p
 Confirme que o seletor do painel recebeu uma execução nova, que o **Overview** mostra seus dois tópicos e que **Membros** exibe os participantes. O **Board** recebe os repasses do coordenador. O **Graph** desenha setas quando há dependências entre tarefas.
 
 O estado fica em `.swarm/runs/<id>/state.json`. O painel lê esse arquivo aproximadamente uma vez por segundo. Quando quiser rodar sem a demonstração, inicie com `node dashboard/server.mjs`.
+
+## Mensagens e replay
+
+O coordenador registra os membros por nome e publica os briefings no quadro. Os agentes leem seus recados e publicam as próprias mensagens usando o mesmo comando. A partir da raiz do projeto, substitua `2026-12-06-exemplo` pelo ID de uma execução ativa com os membros `dates` e `verifier` registrados:
+
+```powershell
+node dashboard/board.mjs post 2026-12-06-exemplo dates "@verifier Os testes de data passaram. Pode revisar?"
+node dashboard/board.mjs inbox 2026-12-06-exemplo verifier
+```
+
+Use `@all` para endereçar todos os outros membros. Durante a execução, o coordenador consulta o quadro e retoma agentes em espera com mensagens acionáveis quando o cliente oferece essa operação. As mensagens ficam disponíveis na caixa de entrada mesmo quando o coordenador está fora de execução.
+
+Em **Graph**, use **Reproduzir** ou avance mensagem por mensagem para ver como as conexões entre agentes se formaram. **Ao vivo** acompanha as novas mensagens. O grafo de dependências continua disponível em **Dependências entre tarefas**.
 
 Se o Codex não oferecer `$swarm`, confira se o ZIP foi extraído diretamente na raiz aberta no Codex e reinicie o cliente. Se a sessão não oferecer subagentes, a skill pode seguir sequencialmente. Nesse caso, o teste de paralelismo continua pendente.
 
