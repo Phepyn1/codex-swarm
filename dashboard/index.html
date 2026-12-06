@@ -121,6 +121,7 @@ function eventCard(event) {
 }
 let graphSelection = '';
 let graphInstance = 0;
+let graphView = 'mentions';
 let replayStep = null;
 let replayTimer;
 
@@ -241,6 +242,33 @@ function communicationGraph(run) {
 function stopReplay() {
   clearInterval(replayTimer);
   replayTimer = undefined;
+}
+
+function graphViews(run) {
+  const root = el('div');
+  const selector = el('div', undefined, 'meta');
+  selector.setAttribute('role', 'group');
+  selector.setAttribute('aria-label', 'Visualização do grafo');
+  selector.style.marginBottom = '12px';
+  const views = [
+    ['mentions', 'Menções'],
+    ['dependencies', 'Dependências entre tarefas'],
+  ];
+  for (const [id, label] of views) {
+    const button = el('button', label);
+    button.dataset.graphView = id;
+    button.setAttribute('aria-pressed', String(graphView === id));
+    button.addEventListener('click', () => {
+      if (graphView === id) return;
+      stopReplay();
+      graphView = id;
+      render();
+      byId('content').querySelector('[data-graph-view="' + id + '"]')?.focus({ preventScroll: true });
+    });
+    selector.append(button);
+  }
+  root.append(selector, graphView === 'mentions' ? communicationGraph(run) : graph(run.tasks));
+  return root;
 }
 
 function graph(tasks) {
@@ -679,12 +707,7 @@ function render() {
   if (view === 'overview') content.replaceChildren(overview(run));
   if (view === 'board') content.replaceChildren(...(run.events.length ? run.events.slice().reverse().map(eventCard) : [el('p', 'Nenhuma mensagem registrada.')]));
   if (view === 'members') content.replaceChildren(...memberCards(run));
-  if (view === 'graph') {
-    const dependencies = el('details');
-    dependencies.append(el('summary', 'Dependências entre tarefas'), graph(run.tasks));
-    dependencies.open = Boolean(content.querySelector('details')?.open);
-    content.replaceChildren(communicationGraph(run), dependencies);
-  }
+  if (view === 'graph') content.replaceChildren(graphViews(run));
 }
 byId('run').addEventListener('change', event => {
   selected = event.target.value;

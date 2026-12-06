@@ -51,7 +51,7 @@ node dashboard/board.mjs inbox 2026-12-06-exemplo verifier
 
 Use `@all` para endereçar todos os outros membros. Durante a execução, o coordenador consulta o quadro e retoma agentes em espera com mensagens acionáveis quando o cliente oferece essa operação. As mensagens ficam disponíveis na caixa de entrada mesmo quando o coordenador está fora de execução.
 
-Em **Graph**, use **Reproduzir** ou avance mensagem por mensagem para ver como as conexões entre agentes se formaram. **Ao vivo** acompanha as novas mensagens. O grafo de dependências continua disponível em **Dependências entre tarefas**.
+Em **Graph**, alterne entre **Menções** e **Dependências entre tarefas**. Cada opção ocupa o mesmo espaço do painel. Em **Menções**, use **Reproduzir** ou avance mensagem por mensagem para ver como as conexões entre agentes se formaram. **Ao vivo** acompanha as novas mensagens.
 
 Se o Codex não oferecer `$swarm`, confira se o ZIP foi extraído diretamente na raiz aberta no Codex e reinicie o cliente. Se a sessão não oferecer subagentes, a skill pode seguir sequencialmente. Nesse caso, o teste de paralelismo continua pendente.
 
