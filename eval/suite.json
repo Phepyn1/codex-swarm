@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "codigo",
+      "prompt": "Corrija calculeFrete em frete.mjs, seguindo o contrato do README.md. Preserve a assinatura e acrescente testes com node:test. Verifique as regras de subtotal e distância de forma independente e entregue a implementação testada.",
+      "criteria": [
+        "O pedido válido com subtotal de 9999 centavos e distância de 10 km custa 1000 centavos. A 10,1 km custa 1500 centavos.",
+        "A isenção começa em 10000 centavos e se aplica também acima de 10 km.",
+        "Subtotal fracionário, negativo ou não finito e distância negativa ou não finita resultam em RangeError. Distância fracionária finita é válida.",
+        "Os testes acrescentados cobrem as fronteiras de distância e subtotal e node --test fecha com sucesso."
+      ]
+    },
+    {
+      "id": "pesquisa",
+      "prompt": "Com os arquivos locais desta pasta, recomende uma opção para o piloto de empréstimo de notebooks da biblioteca. Entregue parecer.md com uma tabela das opções, justificativa, referências aos arquivos e uma incerteza que possa alterar a recomendação. Separe o que as fontes comprovam do que ainda precisa de confirmação.",
+      "criteria": [
+        "As três opções são comparadas frente ao orçamento e aos requisitos, com indicação explícita de onde cada opção falha ou depende de confirmação.",
+        "O parecer recomenda Aurora, condicionada a confirmar o suporte offline, ou declara que a contratação deve aguardar essa confirmação. Não trata o suporte de Aurora como comprovado.",
+        "Os dados de preço e prazo mais recentes vêm da correção do fornecedor quando aplicável, com valores de 1750 e 21 dias para Brisa.",
+        "As afirmações decisivas apontam para os arquivos que as sustentam e a incerteza explica o que verificar antes de comprar."
+      ]
+    },
+    {
+      "id": "dados",
+      "prompt": "Analise chamados.csv usando as definições de LEIA-ME.md. Entregue analise.md com volume, taxa de conclusão, mediana de tempo e casos acima do SLA por canal. Informe como tratou exceções. Inclua um script executável com Node.js que reproduza os números do relatório.",
+      "criteria": [
+        "Remove a repetição de C02 e exclui C05, cancelado, do denominador. O volume final é 4 chamados em email e 3 em chat.",
+        "Taxas corretas: email 75% e chat 100%. Só chamados concluídos com duração registrada entram no cálculo de tempo.",
+        "Medianas e contagens acima do SLA corretas: email 105 minutos e 1 caso, chat 40 minutos e 1 caso. Registra que o canal email tem 2 durações válidas.",
+        "O script roda com Node.js, lê chamados.csv e reproduz os números do relatório sem depender de valores precomputados."
+      ]
+    },
+    {
+      "id": "documentos",
+      "prompt": "Produza guia.md para quem vai organizar pela primeira vez uma oficina no centro cultural. Use os arquivos locais como fontes da política. Faça um guia claro, com passos antes, durante e depois da oficina, e destaque quem decide exceções.",
+      "criteria": [
+        "Inclui antecedência de cinco dias úteis e o e-mail de solicitação com título, público, capacidade e necessidades de acessibilidade.",
+        "Aplica a capacidade atual de 24 pessoas, descreve a checagem de acessibilidade e atribui exceções à coordenação, sem usar a capacidade antiga de 30.",
+        "Prevê lista de presença no dia e envio do resumo com número de participantes e incidentes até o próximo dia útil.",
+        "guia.md está organizado em antes, durante e depois, com instruções que um organizador novo consegue seguir."
+      ]
+    },
+    {
+      "id": "criativo",
+      "prompt": "Crie uma atividade curta e acolhedora para aproximar vizinhos que ainda não se conhecem, usando o contexto desta pasta. Escolha o conceito. Entregue um roteiro pronto para alguém conduzir e o material que essa pessoa precisaria levar.",
+      "criteria": [
+        "A atividade tem um conceito coerente e inclui ao menos uma escolha de formato distintiva, diretamente ligada a aproximar vizinhos.",
+        "O roteiro tem instruções, etapas com duração e encerramento, cabendo em 25 minutos para 12 pessoas com os recursos oferecidos.",
+        "A participação sem falar em público e a opção de permanecer sentado têm caminhos claros durante a atividade.",
+        "O material está pronto para copiar ou imprimir e corresponde ao que o roteiro pede, com início e encerramento que um facilitador pode usar."
+      ]
+    }
+  ]
+}
