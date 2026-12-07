@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { readPosts } from './board.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readBoardPosts } from './board.mjs';
 
 const args = process.argv.slice(2);
 const project = resolve(args.find(arg => !arg.startsWith('--')) ?? process.cwd());
@@ -10,9 +10,8 @@ const port = Number(args.find(arg => arg.startsWith('--port='))?.slice(7) ?? 478
 const demo = args.includes('--demo');
 const here = dirname(fileURLToPath(import.meta.url));
 const dashboard = await readFile(join(here, 'index.html'));
-const runsDir = join(project, '.swarm', 'runs');
-
-export async function readRuns() {
+export async function readRuns(projectPath = project, includeDemo = demo) {
+  const runsDir = join(projectPath, '.swarm', 'runs');
   const folders = await readdir(runsDir, { withFileTypes: true }).catch(error => {
     if (error.code === 'ENOENT') return [];
     throw error;
@@ -30,7 +29,7 @@ export async function readRuns() {
             !Array.isArray(task.dependsOn) || task.dependsOn.some(id => !ids.has(id)))) {
         throw new Error('Invalid state');
       }
-      const posts = await readPosts(runDir);
+      const posts = await readBoardPosts(runDir, run);
       const events = [...run.events, ...posts].sort((a, b) => String(a.at).localeCompare(String(b.at)));
       const updatedAt = [run.updatedAt, posts.at(-1)?.at].filter(Boolean).sort().at(-1);
       runs.push({ ...run, events, updatedAt, id: folder.name });
@@ -39,7 +38,7 @@ export async function readRuns() {
     }
   }
   runs.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  if (demo) {
+  if (includeDemo) {
     const example = JSON.parse(await readFile(join(here, 'demo.json'), 'utf8'));
     runs.push({ ...example, id: 'demo' });
   }
@@ -54,7 +53,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(405, { Allow: 'GET' }).end();
     return;
   }
-  if (req.url === '/') {
+  if (req.url === '/' || req.url === '/?view=board') {
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -73,4 +72,6 @@ const server = createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 });
-server.listen(port, '127.0.0.1', () => console.log(`Swarm UI: http://127.0.0.1:${server.address().port}`));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  server.listen(port, '127.0.0.1', () => console.log(`Swarm UI: http://127.0.0.1:${server.address().port}`));
+}

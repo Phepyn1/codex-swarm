@@ -34,21 +34,27 @@ article{background:var(--panel);margin:0 0 10px;border:1px solid var(--line);bor
 <p id="warning" role="status" hidden></p>
 <section id="empty" class="help" hidden><h2>Aguardando uma execução</h2><p>Use <code>$swarm</code> no Codex neste projeto. O painel abre a execução assim que o estado é gravado.</p></section>
 <section id="workspace" hidden>
-<div class="hero"><div class="hero-copy"><span id="goal-label" class="goal-label">Objetivo</span><h2 id="goal"></h2><p id="goal-description" class="goal-description" hidden></p><p id="updated" class="run-note"></p></div><div id="hero-bug"></div></div>
+<div class="hero"><div class="hero-copy"><span id="goal-label" class="goal-label">Objetivo</span><h2 id="goal"></h2><p id="goal-description" class="goal-description" hidden></p><p id="run-mode" class="run-note" hidden></p><p id="updated" class="run-note"></p></div><div id="hero-bug"></div></div>
 <nav aria-label="Visualizações">
 <button data-view="overview" aria-pressed="true">Overview</button><button data-view="board" aria-pressed="false">Board</button><button data-view="members" aria-pressed="false">Membros</button><button data-view="graph" aria-pressed="false">Graph</button>
 </nav>
+<p id="run-wait" role="status" hidden></p>
 <div id="content"></div>
 </section>
 </main>
 <script type="module">
 const byId = id => document.getElementById(id);
 const labels = { pending:'Pendente', running:'Em andamento', review:'Em revisão', done:'Concluída', blocked:'Bloqueada' };
+const memberLabels = { pending:'Pendente', running:'Trabalhando', review:'Em revisão', waiting:'Em espera', done:'Concluído', blocked:'Bloqueado' };
+const modeLabels = { direct:'Execução direta', assist:'Delegação pontual', team:'Equipe' };
+const waitLabels = { peer:'Aguardando outro agente', user:'Aguardando o usuário', client:'Aguardando por uma limitação do cliente' };
+const deliveryLabels = { pending:'Pendente', forwarded:'Encaminhada', confirmed:'Confirmada' };
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle:'short', timeStyle:'medium' });
 const formatDate = value => Number.isNaN(Date.parse(value)) ? '' : date.format(new Date(value));
 let runs = [];
 let selected = '';
-let view = 'overview';
+let followNewRuns = true;
+let view = new URLSearchParams(location.search).get('view') === 'board' ? 'board' : 'overview';
 let lastData;
 let graphObserver;
 const el = (tag, value, className) => {
@@ -117,6 +123,18 @@ function eventCard(event) {
   const heading = el('div', undefined, 'card-head');
   heading.append(beetle(event.from), el('h3', route || 'Atualização'));
   node.append(heading, el('div', [event.task, formatDate(event.at)].filter(Boolean).join(' · '), 'meta'), el('p', event.message, 'message'));
+  const deliveries = el('div', undefined, 'meta');
+  for (const [name, delivery] of Object.entries(event.deliveries ?? {})) {
+    if (!Object.hasOwn(deliveryLabels, delivery?.status)) continue;
+    const status = el('span', '@' + name + ' · ' + deliveryLabels[delivery.status], 'status');
+    if (delivery.at) status.title = formatDate(delivery.at);
+    deliveries.append(status);
+  }
+  if (deliveries.childElementCount) {
+    deliveries.setAttribute('role', 'group');
+    deliveries.setAttribute('aria-label', 'Entregas da mensagem');
+    node.append(deliveries);
+  }
   return node;
 }
 let graphSelection = '';
@@ -182,8 +200,8 @@ function communicationGraph(run) {
   const routes = new Map();
   for (const post of posts.slice(0, step)) {
     names.add(post.from);
-    const recipients = post.mentions ?? post.to.split(/[,\s]+/).map(name => name.replace(/^@/, ''));
-    const targets = recipients.includes('all') ? [...new Set([...names, ...recipients.filter(name => name !== 'all')])] : recipients;
+    const mentions = post.mentions ?? post.to.split(/[,\s]+/).map(name => name.replace(/^@/, ''));
+    const targets = post.recipients ?? (mentions.includes('all') ? [...names, ...mentions.filter(name => name !== 'all')] : mentions);
     for (const target of new Set(targets)) {
       if (!target || target === post.from) continue;
       names.add(target);
@@ -499,7 +517,7 @@ function memberRoster(run) {
   for (const task of run.tasks) if (!members.has(task.owner)) add(task.owner);
   for (const event of run.events) {
     if (!members.has(event.from)) add(event.from);
-    for (const recipient of event.mentions ?? [event.to]) {
+    for (const recipient of event.recipients ?? event.mentions ?? [event.to]) {
       if (recipient !== 'all' && !members.has(recipient)) add(recipient);
     }
   }
@@ -517,7 +535,7 @@ function memberCards(run) {
   for (const member of members.values()) {
     const tasks = run.tasks.filter(task => task.owner === member.name);
     const guessedState = ['running', 'review', 'blocked', 'pending', 'done'].find(status => tasks.some(task => task.status === status));
-    const state = Object.hasOwn(labels, member.status) ? member.status : guessedState;
+    const state = Object.hasOwn(memberLabels, member.status) ? member.status : guessedState;
     const role = typeof member.role === 'string' && member.role.trim() ? member.role : ({
       coordinator:'Coordenação', builder:'Implementação', scout:'Mapeamento', verifier:'Verificação'
     })[member.name];
@@ -527,7 +545,9 @@ function memberCards(run) {
     caption.append(el('h3', member.name));
     const meta = el('div', undefined, 'meta');
     if (role) meta.append(el('span', role));
+    if (state) meta.append(el('span', memberLabels[state], 'status ' + state));
     if (typeof member.model === 'string' && member.model.trim()) meta.append(el('span', member.model));
+    if (typeof member.agentId === 'string' && member.agentId.trim()) meta.append(el('span', 'Agente ' + member.agentId));
     if (meta.childElementCount) caption.append(meta);
     heading.append(beetle(member.name, state), caption);
     card.append(heading);
@@ -685,6 +705,7 @@ function overview(run) {
 function render() {
   graphObserver?.disconnect();
   const run = runs.find(item => item.id === selected) || runs[0];
+  if (selected !== (run?.id ?? '')) resetGraphRun();
   selected = run?.id ?? '';
   const selector = byId('run');
   selector.replaceChildren(...runs.map(item => {
@@ -702,6 +723,13 @@ function render() {
   const description = byId('goal-description');
   description.hidden = view !== 'overview' || !run.description;
   description.textContent = run.description || '';
+  const mode = byId('run-mode');
+  mode.hidden = !Object.hasOwn(modeLabels, run.mode);
+  mode.textContent = mode.hidden ? '' : [modeLabels[run.mode], run.modeReason].filter(Boolean).join(' · ');
+  const wait = byId('run-wait');
+  wait.hidden = !Object.hasOwn(waitLabels, run.wait?.reason);
+  const waitText = wait.hidden ? '' : [waitLabels[run.wait.reason], run.wait.detail].filter(Boolean).join(' · ');
+  if (wait.textContent !== waitText) wait.textContent = waitText;
   byId('updated').textContent = run.demo ? 'Demonstração com dados de exemplo' : 'Atualizado em ' + formatDate(run.updatedAt);
   const content = byId('content');
   if (view === 'overview') content.replaceChildren(overview(run));
@@ -709,17 +737,23 @@ function render() {
   if (view === 'members') content.replaceChildren(...memberCards(run));
   if (view === 'graph') content.replaceChildren(graphViews(run));
 }
-byId('run').addEventListener('change', event => {
-  selected = event.target.value;
+function resetGraphRun() {
   graphSelection = '';
   stopReplay();
   replayStep = null;
+}
+byId('run').addEventListener('change', event => {
+  followNewRuns = false;
+  selected = event.target.value;
+  resetGraphRun();
   render();
 });
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+const viewButtons = document.querySelectorAll('[data-view]');
+viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+viewButtons.forEach(button => button.addEventListener('click', () => {
   view = button.dataset.view;
   if (view !== 'graph') stopReplay();
-  document.querySelectorAll('[data-view]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  viewButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   render();
 }));
 byId('brand-bug').append(beetle());
@@ -734,7 +768,11 @@ async function refresh() {
     if (raw !== lastData) {
       const data = JSON.parse(raw);
       const previous = new Map(runs.map(run => [run.id, run]));
-      if (selected === 'demo' && !runs.some(run => !run.demo) && data.runs.some(run => !run.demo)) selected = '';
+      const newRun = followNewRuns && data.runs.find(run => !run.demo && !previous.has(run.id));
+      if (newRun && newRun.id !== selected) {
+        selected = newRun.id;
+        resetGraphRun();
+      }
       runs = [...data.runs, ...data.unreadable.map(id => previous.get(id)).filter(Boolean)];
       warning.hidden = !data.unreadable.length;
       warning.textContent = data.unreadable.length ? 'O estado de uma execução está indisponível. Exibindo o último estado recebido, quando disponível.' : '';

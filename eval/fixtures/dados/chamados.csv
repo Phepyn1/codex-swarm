@@ -1,0 +1,10 @@
+id,canal,status,minutos
+C01,email,concluido,70
+C02,email,concluido,140
+C02,email,concluido,140
+C03,email,concluido,
+C04,email,aberto,
+C05,email,cancelado,30
+C06,chat,concluido,10
+C07,chat,concluido,40
+C08,chat,concluido,61
